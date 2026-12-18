@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="An offline timesheet overlap checker. Visualize overlapping work intervals and export review-ready CSV.">
+<meta name="color-scheme" content="light">
+<title>Spanledger · Timesheet Overlap Audit</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to audit</a>
+<header class="mast">
+  <div class="frame mast-row">
+    <div class="identity"><span class="mark" aria-hidden="true"></span><div><b>Spanledger<span>.</span></b><small>TIME AUDIT DESK</small></div></div>
+    <div class="local"><i aria-hidden="true"></i> Offline <span>·</span> files stay here</div>
+  </div>
+</header>
+<main id="workspace" class="frame">
+  <section class="intro" aria-labelledby="main-title">
+    <p class="eyebrow"><span></span> TIMESHEET OVERLAP CHECKER</p>
+    <h1 id="main-title">Find time counted twice.</h1>
+    <p>See where a person’s timesheet entries collide, how many minutes are counted more than once, and which rows to review before handing off the sheet.</p>
+    <div class="intro-actions"><button id="open" class="primary" type="button">Import timesheet <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg></button><button id="demo" class="subtle" type="button">Load sample</button></div>
+  </section>
+
+  <section class="audit" aria-labelledby="audit-title">
+    <div class="audit-head">
+      <div><p class="eyebrow">01 / REVIEW</p><h2 id="audit-title">Daily audit</h2></div>
+      <div class="filters">
+        <label>Person<select id="person"></select></label>
+        <label>Day<select id="day"></select></label>
+      </div>
+    </div>
+    <div class="dataset-row"><p class="dataset" id="dataset"></p><button id="next-flag" type="button" class="next-flag"><span id="flag-count"></span><span id="flag-action">Next flagged day</span></button></div>
+    <div class="metrics" id="metrics">
+      <div class="metric"><p>Submitted</p><strong id="logged"></strong><small>Sum of all entries</small></div>
+      <div class="metric"><p>Covered</p><strong id="covered"></strong><small>Each minute once</small></div>
+      <div class="metric warn"><p>Time in overlap</p><strong id="overlap"></strong><small>Two or more active</small></div>
+      <div class="metric warn"><p>Excess logged</p><strong id="excess"></strong><small>Submitted minus covered</small></div>
+    </div>
+
+    <div class="audit-grid">
+      <section class="plot-panel" aria-labelledby="plot-title">
+        <div class="panel-top"><div><h3 id="plot-title">Entry timeline</h3><p>One row per source entry, clipped to the selected day.</p></div><span class="tag" id="plot-count"></span></div>
+        <div id="plot" class="plot" role="img"></div>
+        <div class="legend"><span><i class="one"></i> One entry</span><span><i class="many"></i> Overlap</span><span><i class="selection"></i> Selected</span></div>
+      </section>
+      <section class="review" aria-labelledby="review-title">
+        <div class="panel-top"><div><h3 id="review-title">Review overlap</h3><p>Choose a time range to see its source rows.</p></div></div>
+        <div id="collision-list" class="collision-list"></div>
+        <div class="inspect" id="inspect" aria-live="polite"></div>
+        <button id="export" type="button" class="export">Download this day’s review CSV <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3"/></svg></button>
+      </section>
+    </div>
+  </section>
+
+  <footer class="foot"><span class="foot-brand">SPANLEDGER / OFFLINE TOOL</span><span>Same time basis for all rows. No payroll rules or timezone conversion.</span></footer>
+</main>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <div class="panel-top"><div><p class="eyebrow">SOURCE / CSV</p><h2 id="import-title">Import a timesheet</h2></div><button type="button" id="close" class="subtle">Close</button></div>
+  <p>Include <code>person,start,end</code> and an optional <code>label</code>. Use <code>YYYY-MM-DD HH:MM</code> in one time basis. Overnight entries need the next date in their end time.</p>
+  <div class="file-actions"><label class="file-label">Choose CSV file <input id="file" type="file" accept=".csv,text/csv"></label><button id="template" type="button" class="subtle">Download sample CSV</button></div>
+  <label class="paste-label" for="paste">Or paste CSV</label>
+  <textarea id="paste" rows="6" maxlength="1000000" spellcheck="false" placeholder="person,start,end,label&#10;Alex,2026-06-04 09:00,2026-06-04 10:00,Setup"></textarea>
+  <p class="error" id="error" role="alert" hidden></p>
+  <div class="dialog-actions"><small>Up to 2,500 rows, 1 MB and 366 calendar days.</small><button id="paste-apply" class="primary" type="button">Audit pasted CSV</button></div>
+</dialog>
+<div id="status" class="sr-only" role="status"></div>
+<script>{{JS}}</script>
+</body>
+</html>
