@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activeDays, dateKey, dayAudit, demoCSV, overlapDays, parseStamp, readLedger, reviewCSV, splitCSV, timeLabel, duration } from "../src/core.mjs";
+import { activeDays, allReviewCSV, dateKey, dayAudit, demoCSV, flaggedPersonDays, overlapDays, parseStamp, readLedger, reviewCSV, splitCSV, timeLabel, duration } from "../src/core.mjs";
 const date = "2026-06-04";
 const day = parseStamp(date + " 00:00") / 1440;
 const src = (lines, header = "person,start,end,label") => [header,...lines].join("\n");
@@ -84,6 +84,35 @@ test("review CSV carries exact minutes, source lines and safe spreadsheet cells"
 test("flagged person-days skip touching times but include true overnight collisions", () => {
   assert.deepEqual(overlapDays([span(1,-5,1450),span(2,-2,1452),span(3,2850,2970)]),[day-1,day,day+1]);
   assert.deepEqual(overlapDays([span(1,2,10),span(2,10,20),span(3,21,22)]),[]);
+});
+test("whole-file export preserves day-export bytes, physical source lines and group order", () => {
+  const ledger = readLedger(demoCSV + '\n"@Kay, J",2026-06-03 09:00,2026-06-03 10:00,Setup\n"@Kay, J",2026-06-03 09:45,2026-06-03 10:05,Review\n');
+  const flagged = flaggedPersonDays(ledger);
+  assert.deepEqual(flagged, [{p:"Alex",d:day}, {p:"Alex",d:day+1}, {p:"@Kay, J",d:day-1}]);
+  const body = [...allReviewCSV(ledger, flagged)].join("");
+  assert.equal(body, flagged.map(({p,d},i) => {
+    const selected = reviewCSV(p,d,dayAudit(ledger.people.get(p),d));
+    return i ? selected.slice(selected.indexOf("\r\n")+2) : selected;
+  }).join(""));
+  const rows = splitCSV(body).slice(1).map(({fields})=>fields);
+  assert.equal(rows.length,5);
+  assert.deepEqual(rows[1],["Alex",date,"10:10","10:40","3","30","60","2 3 4"]);
+  assert.deepEqual(rows[3],["Alex","2026-06-05","00:05","00:30","2","25","25","6 7"]);
+  assert.deepEqual(rows[4],["'@Kay, J","2026-06-03","09:45","10:00","2","15","15","11 12"]);
+  assert.equal(rows.reduce((total,r)=>total+Number(r[6]),0),180);
+});
+test("whole-file report is header-only when no entries collide", () => {
+  const ledger = {people:new Map([["Jordan", [span(1,2,10),span(2,10,20)]]])};
+  assert.deepEqual(flaggedPersonDays(ledger), []);
+  assert.equal([...allReviewCSV(ledger)].length,1);
+});
+test("whole-file rows split overlaps at midnight without dropping a source", () => {
+  const ledger = {people:new Map([["Casey", [span(12,1430,1460),span(7,1435,1470)]]])};
+  const rows = splitCSV([...allReviewCSV(ledger)].join("")).slice(1).map(({fields})=>fields);
+  assert.deepEqual(rows, [
+    ["Casey",date,"23:55","24:00","2","5","5","7 12"],
+    ["Casey","2026-06-05","00:00","00:20","2","20","20","7 12"]
+  ]);
 });
 test("600 seeded calendars agree minute-for-minute with independent enumeration", () => {
   let seed=0x3dda64e5;
