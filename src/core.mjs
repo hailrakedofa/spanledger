@@ -121,6 +121,10 @@ export function overlapDays(entries) {
   return [...flagged].sort((a, b) => a - b);
 }
 
+export function flaggedPersonDays(ledger) {
+  return [...ledger.people].flatMap(([p, entries]) => overlapDays(entries).map((d) => ({ p, d })));
+}
+
 export function dayAudit(entries, day) {
   const zero = day * DAY;
   const rows = [];
@@ -161,12 +165,23 @@ function csvCell(value) {
   return /[",\n\r]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
 }
 
+const reviewHeader = "person,date,start,end,active_entries,overlap_minutes,excess_minutes,source_lines\r\n";
+
+function* reviewRows(person, day, audit) {
+  const date = dateKey(day);
+  for (const s of audit.collisions) {
+    const minutes = s.end - s.start;
+    yield [person, date, timeLabel(s.start), timeLabel(s.end), s.count,
+      minutes, minutes * (s.count - 1), s.lines.join(" ")].map(csvCell).join(",") + "\r\n";
+  }
+}
+
 export function reviewCSV(person, day, audit) {
-  return [
-    ["person", "date", "start", "end", "active_entries", "overlap_minutes", "excess_minutes", "source_lines"],
-    ...audit.collisions.map((s) => [
-      person, dateKey(day), timeLabel(s.start), timeLabel(s.end), s.count,
-      s.end - s.start, (s.end - s.start) * (s.count - 1), s.lines.join(" ")
-    ])
-  ].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return reviewHeader + [...reviewRows(person, day, audit)].join("");
+}
+
+export function* allReviewCSV(ledger, flagged = flaggedPersonDays(ledger)) {
+  yield reviewHeader;
+  // Process one group at a time, in the same order as Next flagged day.
+  for (const { p, d } of flagged) yield* reviewRows(p, d, dayAudit(ledger.people.get(p), d));
 }

@@ -13,8 +13,9 @@ const range = (s) => timeLabel(s.start) + " – " + timeLabel(s.end);
 
 function install(next, origin) {
   ledger = next;
-  flagged = [...ledger.people].flatMap(([p, entries]) => overlapDays(entries).map((d) => ({ p, d })));
+  flagged = flaggedPersonDays(ledger);
   $("flag-count").textContent = `${flagged.length} flagged ${flagged.length === 1 ? "person-day" : "person-days"}`;
+  $("export-all").disabled = !flagged.length;
   $("dataset").textContent = `${origin} · ${ledger.entries} ${ledger.entries === 1 ? "entry" : "entries"} · ${ledger.people.size} ${ledger.people.size === 1 ? "person" : "people"}`;
   $("person").replaceChildren(...[...ledger.people.keys()].map((p) => new Option(p, p)));
   person = $("person").value;
@@ -142,7 +143,8 @@ function paintPlot() {
 }
 
 function saveCSV(body, filename) {
-  const url = URL.createObjectURL(new Blob(["\uFEFF", body], { type: "text/csv;charset=utf-8" }));
+  const chunks = typeof body === "string" ? [body] : [...body];
+  const url = URL.createObjectURL(new Blob(["\uFEFF", ...chunks], { type: "text/csv;charset=utf-8" }));
   const link = el("a");
   link.href = url; link.download = filename;
   document.body.append(link); link.click(); link.remove();
@@ -184,6 +186,9 @@ $("collision-list").addEventListener("click", (event) => {
   if (button) selectCollision(Number(button.dataset.collision));
 });
 $("export").addEventListener("click", () => saveCSV(reviewCSV(person, day, audit), `Spanledger-review-${dateKey(day)}.csv`));
+$("export-all").addEventListener("click", () => {
+  if (flagged.length) saveCSV(allReviewCSV(ledger, flagged), "Spanledger-review-all-overlaps.csv");
+});
 $("template").addEventListener("click", () => saveCSV(demoCSV, "Spanledger-sample.csv"));
 $("paste-apply").addEventListener("click", () => {
   importToken++;

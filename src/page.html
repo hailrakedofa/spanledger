@@ -33,7 +33,14 @@
         <label>Day<select id="day"></select></label>
       </div>
     </div>
-    <div class="dataset-row"><p class="dataset" id="dataset"></p><button id="next-flag" type="button" class="next-flag"><span id="flag-count"></span><span id="flag-action">Next flagged day</span></button></div>
+    <div class="dataset-row">
+      <p class="dataset" id="dataset"></p>
+      <div class="dataset-actions">
+        <button id="next-flag" type="button" class="next-flag"><span id="flag-count"></span><span id="flag-action">Next flagged day</span></button>
+        <button id="export-all" type="button" class="export-all" aria-describedby="export-all-scope">Download all overlaps CSV <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3"/></svg></button>
+        <span id="export-all-scope" class="sr-only">Includes every flagged person and day in this file, regardless of the current selection.</span>
+      </div>
+    </div>
     <div class="metrics" id="metrics">
       <div class="metric"><p>Submitted</p><strong id="logged"></strong><small>Sum of all entries</small></div>
       <div class="metric"><p>Covered</p><strong id="covered"></strong><small>Each minute once</small></div>
